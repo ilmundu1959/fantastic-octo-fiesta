@@ -1,0 +1,67 @@
+import streamlit as st
+import random
+import pandas as pd
+
+# --- Page Settings ---
+st.set_page_config(page_title="Domain Hunter AI", page_icon="🌐")
+
+st.markdown(
+    """
+    <style>
+    .big-title {
+        font-size: 28px;
+        font-weight: bold;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
+st.markdown('<div class="big-title">🌐 Domain Hunter AI</div>', unsafe_allow_html=True)
+st.write("Find cheap, brandable `.com` domains under £10 with AI scoring.")
+
+# --- User Input ---
+keywords_input = st.text_input("🔤 Keywords (comma separated)", "ai,green,fit,crypto")
+suffixes_input = st.text_input("➕ Suffixes (comma separated)", "gen,hub,core,pro")
+
+# --- Domain Generator ---
+def generate_domains(keywords, suffixes):
+    return [f"{k}{s}.com" for k in keywords for s in suffixes]
+
+def check_domain(domain):
+    # Simulated checker
+    available = random.choice([True, False])
+    price = round(random.uniform(2.99, 9.99), 2)
+    return available, price
+
+def score_domain(domain):
+    score = 100 - len(domain)
+    if any(char.isdigit() for char in domain):
+        score -= 10
+    if '-' in domain:
+        score -= 15
+    return max(score, 0)
+
+if st.button("🚀 Find Domains"):
+    keywords = [k.strip().lower() for k in keywords_input.split(",")]
+    suffixes = [s.strip().lower() for s in suffixes_input.split(",")]
+    
+    st.info("🔍 Checking domains...")
+    domain_list = generate_domains(keywords, suffixes)
+    
+    results = []
+    for domain in domain_list:
+        available, price = check_domain(domain)
+        if available and price <= 10:
+            score = score_domain(domain)
+            results.append({"Domain": domain, "Price (£)": price, "Score": score})
+    
+    if results:
+        df = pd.DataFrame(results).sort_values(by="Score", ascending=False)
+        st.success(f"✅ {len(df)} domains found under £10!")
+        st.dataframe(df, use_container_width=True)
+        csv = df.to_csv(index=False).encode('utf-8')
+        st.download_button("📥 Download CSV", csv, "domains.csv", "text/csv")
+    else:
+        st.warning("No suitable domains found. Try new keywords or suffixes.")
+
+st.markdown("---")
+st.caption("Created with 💡 by ChatGPT. Simulated prices & availability.")
